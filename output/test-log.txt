@@ -1,0 +1,77 @@
+Candidate workflow - validation log
+Run at: 2026-12-16T15:19:35.182Z | Node v22.23.5
+Input: input/practice-data.csv (24 rows)
+
+[T01] Normal input -> PASS
+  input   : Assigned recruiter starts review on APPLICATION-0001 (pending, reviewer_role=recruiter)
+  expected: ALLOWED OK; status pending -> open; original record unchanged
+  observed: ALLOWED OK; status pending -> open; original record unchanged
+  raw     : {"decision":{"allowed":true,"code":"OK","action":"start_review","message":"recruiter performed start_review: pending -> open","from":"pending","to":"open","actor":"recruiter"},"record":{"application_id":"APPLICATION-0001","role":"owner","status":"open","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"}}
+
+[T02] Missing or empty input -> PASS
+  input   : SYNTHETIC record SYN-T02 = APPLICATION-0001 with status set to "" (empty); recruiter tries to start review
+  expected: DENIED INVALID_RECORD; E_REQUIRED(status); empty value not replaced
+  observed: DENIED INVALID_RECORD; E_REQUIRED(status); empty value not replaced
+  raw     : {"validation":{"valid":false,"errors":[{"code":"E_REQUIRED","field":"status","message":"status is missing or empty"}],"warnings":[{"code":"W_DATE_PLACEHOLDER","field":"submitted_date","message":"Placeholder \"Submitted Date 1\" is not ISO 8601; preserved as-is"}]},"decision":{"allowed":false,"code":"INVALID_RECORD","message":"Record fails validation: E_REQUIRED(status)","from":"","to":"open","actor":"recruiter"}}
+
+[T03] Constraint violation -> PASS
+  input   : viewer tries to start review on APPLICATION-0002 (pending, reviewer_role=viewer)
+  expected: DENIED ROLE_NOT_PERMITTED; status stays pending
+  observed: DENIED ROLE_NOT_PERMITTED; status stays pending
+  raw     : {"decision":{"allowed":false,"code":"ROLE_NOT_PERMITTED","message":"viewer may not move pending -> open","from":"pending","to":"open","actor":"viewer"}}
+
+[T04] Constraint violation: reopen closed -> PASS
+  input   : Assigned recruiter tries closed -> open on APPLICATION-0004
+  expected: DENIED TERMINAL_STATE
+  observed: DENIED TERMINAL_STATE
+  raw     : {"allowed":false,"code":"TERMINAL_STATE","message":"\"closed\" is terminal; it cannot be reopened","from":"closed","to":"open","actor":"recruiter"}
+
+[T05] Constraint violation: unassigned reviewer -> PASS
+  input   : recruiter tries to start review on APPLICATION-0003, whose assigned reviewer is viewer
+  expected: DENIED NOT_ASSIGNED
+  observed: DENIED NOT_ASSIGNED
+  raw     : {"allowed":false,"code":"NOT_ASSIGNED","message":"recruiter is not the assigned reviewer on this application (record has viewer)","from":"pending","to":"open","actor":"recruiter"}
+
+[T06] Candidate permission: owner withdraws -> PASS
+  input   : owner withdraws APPLICATION-0016 (open)
+  expected: ALLOWED OK; action withdraw; status open -> closed
+  observed: ALLOWED OK; action withdraw; status open -> closed
+  raw     : {"allowed":true,"code":"OK","action":"withdraw","message":"owner performed withdraw: open -> closed","from":"open","to":"closed","actor":"owner"}
+
+[T07] Candidate permission: agent cannot withdraw from open -> PASS
+  input   : agent tries to withdraw APPLICATION-0011 (open)
+  expected: DENIED ROLE_NOT_PERMITTED
+  observed: DENIED ROLE_NOT_PERMITTED
+  raw     : {"allowed":false,"code":"ROLE_NOT_PERMITTED","message":"agent may not move open -> closed","from":"open","to":"closed","actor":"agent"}
+
+[T08] Candidate permission: requester is read-only -> PASS
+  input   : requester tries to withdraw APPLICATION-0006 (pending)
+  expected: DENIED ROLE_NOT_PERMITTED
+  observed: DENIED ROLE_NOT_PERMITTED
+  raw     : {"allowed":false,"code":"ROLE_NOT_PERMITTED","message":"requester may not move pending -> closed","from":"pending","to":"closed","actor":"requester"}
+
+[T09] Invalid value -> PASS
+  input   : SYNTHETIC record SYN-T09 = APPLICATION-0008 with status "hired" (not in enum)
+  expected: invalid; E_ENUM(status)
+  observed: invalid; E_ENUM(status)
+  raw     : {"valid":false,"errors":[{"code":"E_ENUM","field":"status","message":"status \"hired\" not in [pending, open, closed]"}],"warnings":[{"code":"W_DATE_PLACEHOLDER","field":"submitted_date","message":"Placeholder \"Submitted Date 3\" is not ISO 8601; preserved as-is"}]}
+
+[T10] Empty file -> PASS
+  input   : SYNTHETIC empty CSV (zero bytes) passed to the dataset validator
+  expected: 0 records; E_EMPTY_FILE
+  observed: 0 records; E_EMPTY_FILE
+  raw     : [{"code":"E_EMPTY_FILE","message":"File is empty (no header row)"}]
+
+[T11] Duplicate id -> PASS
+  input   : SYNTHETIC dataset: practice data + a second copy of APPLICATION-0005
+  expected: 24 valid, 1 invalid; E_DUPLICATE_ID
+  observed: 24 valid, 1 invalid; E_DUPLICATE_ID
+  raw     : {"records":25,"valid":24,"invalid":1,"warnings_date_placeholder":25,"warnings_open_no_recruiter":3}
+
+[T12] Full practice dataset -> PASS
+  input   : Validate all rows of input/practice-data.csv
+  expected: 24 records, 24 valid, 0 invalid; 24 W_DATE_PLACEHOLDER; 3 W_OPEN_NO_RECRUITER
+  observed: 24 records, 24 valid, 0 invalid; 24 W_DATE_PLACEHOLDER; 3 W_OPEN_NO_RECRUITER
+  raw     : {"records":24,"valid":24,"invalid":0,"warnings_date_placeholder":24,"warnings_open_no_recruiter":3}
+
+Result: 12/12 passed

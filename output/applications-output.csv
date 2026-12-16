@@ -1,0 +1,25 @@
+application_id,role,status,submitted_date,reviewer_role,candidate_view,recruiter_view,candidate_actions,reviewer_actions,is_valid,issues
+APPLICATION-0001,owner,pending,Submitted Date 1,recruiter,Submitted,New - awaiting review,withdraw->closed,start_review->open | reject->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0002,agent,pending,Submitted Date 2,viewer,Submitted,New - awaiting review,withdraw->closed,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0003,owner,pending,Submitted Date 3,viewer,Submitted,New - awaiting review,withdraw->closed,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0004,requester,closed,Submitted Date 4,recruiter,Closed,Closed,none,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0005,agent,closed,Submitted Date 5,viewer,Closed,Closed,none,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0006,requester,pending,Submitted Date 1,recruiter,Submitted,New - awaiting review,none,start_review->open | reject->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0007,owner,closed,Submitted Date 2,recruiter,Closed,Closed,none,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0008,agent,pending,Submitted Date 3,recruiter,Submitted,New - awaiting review,withdraw->closed,start_review->open | reject->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0009,agent,pending,Submitted Date 4,recruiter,Submitted,New - awaiting review,withdraw->closed,start_review->open | reject->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0010,requester,closed,Submitted Date 5,viewer,Closed,Closed,none,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0011,agent,open,Submitted Date 1,recruiter,In review,In review,none,close_review->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0012,owner,closed,Submitted Date 2,recruiter,Closed,Closed,none,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0013,owner,pending,Submitted Date 3,recruiter,Submitted,New - awaiting review,withdraw->closed,start_review->open | reject->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0014,requester,pending,Submitted Date 4,recruiter,Submitted,New - awaiting review,none,start_review->open | reject->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0015,owner,open,Submitted Date 5,viewer,In review,In review,withdraw->closed,none,yes,W_DATE_PLACEHOLDER | W_OPEN_NO_RECRUITER
+APPLICATION-0016,owner,open,Submitted Date 1,recruiter,In review,In review,withdraw->closed,close_review->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0017,owner,open,Submitted Date 2,recruiter,In review,In review,withdraw->closed,close_review->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0018,requester,open,Submitted Date 3,recruiter,In review,In review,none,close_review->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0019,agent,pending,Submitted Date 4,viewer,Submitted,New - awaiting review,withdraw->closed,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0020,requester,open,Submitted Date 5,recruiter,In review,In review,none,close_review->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0021,agent,pending,Submitted Date 1,viewer,Submitted,New - awaiting review,withdraw->closed,none,yes,W_DATE_PLACEHOLDER
+APPLICATION-0022,owner,open,Submitted Date 2,recruiter,In review,In review,withdraw->closed,close_review->closed,yes,W_DATE_PLACEHOLDER
+APPLICATION-0023,agent,open,Submitted Date 3,viewer,In review,In review,none,none,yes,W_DATE_PLACEHOLDER | W_OPEN_NO_RECRUITER
+APPLICATION-0024,owner,open,Submitted Date 4,viewer,In review,In review,withdraw->closed,none,yes,W_DATE_PLACEHOLDER | W_OPEN_NO_RECRUITER

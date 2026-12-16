@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candidate workflow demo</title>
+<meta name="claude:search" content="Multi-page interactive demo of a candidate application workflow for a simulated recruitment portal. Tabs and Back/Next buttons move between an overview, a transition simulator where you act as a role and try to change an application's status, a permission matrix, a searchable list of 24 practice applications, validation test results and project notes. Blue engineering-datasheet style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8ff,#0a0d18);--card:light-dark(#fff,#121729);--ink:light-dark(#0b0f1c,#e8ecfa);--mut:light-dark(#4a5270,#9aa3c4);--zone:light-dark(#eef2ff,#1a2140);--line:light-dark(#d8def5,#26304f);--co:#1240e0;--coT:light-dark(#1240e0,#7d9bff);--ok:light-dark(#0b7a3b,#4fd38a);--okb:light-dark(#e3f6ea,#0f2a1c);--no:light-dark(#b3261e,#ff8a80);--nob:light-dark(#fdeceb,#2e1414);--warn:light-dark(#8a5a00,#ffcc66);--warnb:light-dark(#fff4d9,#2a2210)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em;background:var(--zone);padding:1px 5px;border-radius:4px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer;font-weight:500}
+button:hover{border-color:var(--coT)}
+:focus-visible{outline:3px solid var(--coT);outline-offset:2px}
+.btn-p{background:var(--co);border-color:var(--co);color:#fff}.btn-p:hover{filter:brightness(1.1)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600}
+.s-pending{background:var(--warnb);color:var(--warn)}.s-open{background:var(--zone);color:var(--coT)}.s-closed{background:var(--zone);color:var(--mut)}
+.okc{color:var(--ok);font-weight:600}.noc{color:var(--no);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--mut);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:10;background:var(--co);color:#fff;box-shadow:0 2px 12px rgb(0 0 0/.15)}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 6px}
+.brand b{font:600 18px "Space Grotesk",Inter,sans-serif}
+.brand span{font-size:13px;opacity:.85}@media(max-width:480px){.brand span{display:none}}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;color:#fff;text-decoration:none;font-size:15px;font-weight:500;opacity:.8}
+.tabs a:hover{opacity:1;background:rgb(255 255 255/.12)}
+.tabs a[aria-current=page]{opacity:1;background:#fff;color:#1240e0}
+.tabs i{font-style:normal;font-size:12px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:rgb(255 255 255/.2)}
+.tabs a[aria-current=page] i{background:#1240e0;color:#fff}
+.prog{height:3px;background:rgb(255 255 255/.25)}.prog div{height:100%;background:#fff;transition:width .3s}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><b>Candidate workflow</b><span>Recruitment portal · simulated</span></div>
+    <nav class="tabs" id="tabs" aria-label="Pages"></nav>
+  </div>
+  <div class="prog"><div id="prog"></div></div>
+</header>
+
+<style>
+.view{display:none;padding:28px 0 40px;animation:fade .25s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.vh{margin-bottom:20px}.vh p{margin:8px 0 0;max-width:62ch}
+.vh .step{font-size:13px;color:var(--coT);font-weight:600;margin-bottom:6px}
+.vh h2{font-size:clamp(28px,4.5vw,40px)}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
+.pager button{display:grid;text-align:left;min-height:60px;padding:8px 18px;flex:0 1 260px}
+.pager button.nx{text-align:right;margin-left:auto}
+.pager small{font-size:12px;opacity:.75;font-weight:400}
+</style>
+<main class="wrap">
+
+<!-- OVERVIEW -->
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi b{display:block;font:600 34px/1 "Space Grotesk",Inter,sans-serif;color:var(--coT)}
+.kpi span{font-size:14px;color:var(--mut)}
+#diagram{width:100%;height:auto;display:block}
+#diagram text{font:600 15px Inter,sans-serif;fill:var(--ink)}
+#diagram .lbl{font:500 12px Inter,sans-serif;fill:var(--mut)}
+#diagram .node{fill:var(--card);stroke:var(--line);stroke-width:2;transition:stroke .2s}
+#diagram .node.cur{stroke:#1240e0;stroke-width:4}
+#diagram .ar{stroke:var(--mut);stroke-width:2;fill:none}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:14px;color:var(--mut)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+</style>
+<section class="view" id="v-overview" data-title="Overview">
+  <div class="vh">
+    <div class="step">Step 1 of 6</div>
+    <h2>Every move an application makes, and who is allowed to make it</h2>
+    <p class="mut">Applications go from pending to open to closed. Candidates and recruiters each have their own permissions, and every attempt is checked against the rules.</p>
+  </div>
+  <div class="kpis">
+    <div class="card kpi"><b id="k-apps">24</b><span>practice applications</span></div>
+    <div class="card kpi"><b>3</b><span>states, 1 terminal</span></div>
+    <div class="card kpi"><b>5</b><span>roles across 2 sides</span></div>
+    <div class="card kpi"><b id="k-tests">–</b><span>validation tests passing</span></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:18px;margin-bottom:8px">State diagram</h3>
+    <svg id="diagram" viewBox="0 0 560 230" role="img" aria-label="pending to open to closed, with who can make each move">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7a83a6"/></marker></defs>
+      <path class="ar" d="M128 70 H222" marker-end="url(#ah)"/>
+      <text class="lbl" x="134" y="58">start_review</text><text class="lbl" x="134" y="92">recruiter</text>
+      <path class="ar" d="M338 70 H432" marker-end="url(#ah)"/>
+      <text class="lbl" x="344" y="58">close_review</text><text class="lbl" x="344" y="92">recruiter, or</text><text class="lbl" x="344" y="108">owner (withdraw)</text>
+      <path class="ar" d="M70 100 C70 210, 490 210, 490 102" marker-end="url(#ah)"/>
+      <text class="lbl" x="280" y="196" text-anchor="middle">reject: recruiter · withdraw: owner, agent</text>
+      <g data-s="pending"><rect class="node" x="12" y="42" width="116" height="56" rx="12"/><text x="70" y="70" text-anchor="middle" dominant-baseline="middle">pending</text></g>
+      <g data-s="open"><rect class="node" x="222" y="42" width="116" height="56" rx="12"/><text x="280" y="70" text-anchor="middle" dominant-baseline="middle">open</text></g>
+      <g data-s="closed"><rect class="node" x="432" y="42" width="116" height="56" rx="12"/><text x="490" y="64" text-anchor="middle" dominant-baseline="middle">closed</text><text class="lbl" x="490" y="83" text-anchor="middle">terminal</text></g>
+    </svg>
+    <div class="legend"><span><b>Candidate side:</b> owner · agent · requester (view only)</span><span><b>Recruiter side:</b> recruiter · viewer (view only)</span></div>
+  </div>
+  <div class="cta"><button class="btn-p" data-go="simulator">Try the simulator →</button><button data-go="applications">Browse applications</button></div>
+</section>
+
+<!-- SIMULATOR -->
+<style>
+.sim{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.sim{grid-template-columns:minmax(0,1fr)}}
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field>span{font-size:13px;font-weight:600;color:var(--mut)}
+select{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;border-radius:99px;padding:0 14px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+.grp{font-size:12px;color:var(--mut);margin:6px 0 4px}
+.recinfo{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;padding:12px;border-radius:10px;background:var(--zone)}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.moves button{display:grid;gap:2px;min-height:64px;padding:8px;text-align:center}
+.moves small{font-size:12px;font-weight:500}
+.moves .can{border-color:var(--ok)}.moves .can small{color:var(--ok)}
+.moves .cant small{color:var(--mut)}
+.moves .here{opacity:.5}
+#result{margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);min-height:72px}
+#result.ok{background:var(--okb);border-color:var(--ok)}#result.no{background:var(--nob);border-color:var(--no)}
+#result b{display:block;font-size:17px;margin-bottom:2px}
+#mini{width:100%;max-width:380px;height:auto;display:block;margin:0 auto 12px}
+#mini rect{fill:var(--zone);stroke:var(--line);stroke-width:2}#mini rect.cur{fill:#1240e0;stroke:#1240e0}
+#mini text{font:600 13px Inter,sans-serif;fill:var(--ink)}#mini text.cur{fill:#fff}
+#mini path{stroke:var(--mut);stroke-width:2}
+#log{list-style:none;margin:0;padding:0;font-size:14px;max-height:260px;overflow:auto}
+#log li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
+#log li span:first-child{flex:none}
+.logh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.logh button{min-height:36px;font-size:14px;padding:0 12px}
+</style>
+<section class="view" id="v-simulator" data-title="Simulator">
+  <div class="vh">
+    <div class="step">Step 2 of 6</div>
+    <h2>Try a transition</h2>
+    <p class="mut">Choose an application and who you are, then tap a move. Green buttons are allowed for that role. Tap a grey one to see why it is blocked.</p>
+  </div>
+  <div class="sim">
+    <div class="card">
+      <label class="field"><span>1 · Application</span><select id="app"></select></label>
+      <div class="field"><span>2 · Act as</span>
+        <div class="grp">Candidate side</div><div class="chips" data-side="c"></div>
+        <div class="grp">Recruiter side</div><div class="chips" data-side="r"></div>
+      </div>
+      <div class="field"><span>3 · Move to</span><div class="moves" id="moves"></div></div>
+      <div id="result" aria-live="polite"><span class="mut">The result appears here.</span></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <svg id="mini" viewBox="0 0 330 50" aria-hidden="true">
+          <path d="M96 25H117M213 25H234"/>
+          <rect data-s="pending" x="2" y="5" width="94" height="40" rx="10"/><text data-s="pending" x="49" y="30" text-anchor="middle">pending</text>
+          <rect data-s="open" x="118" y="5" width="94" height="40" rx="10"/><text data-s="open" x="165" y="30" text-anchor="middle">open</text>
+          <rect data-s="closed" x="234" y="5" width="94" height="40" rx="10"/><text data-s="closed" x="281" y="30" text-anchor="middle">closed</text>
+        </svg>
+        <div class="recinfo" id="recinfo"></div>
+      </div>
+      <div class="card">
+        <div class="logh"><h3 style="font-size:17px">Activity log</h3><button id="reset">Reset data</button></div>
+        <ul id="log"><li class="mut">No moves yet.</li></ul>
+        <p class="small mut" style="margin:10px 0 0">Changes stay in this page and reset on reload. Practice data is fictional.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERMISSIONS -->
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.rules .card b{display:block;color:var(--coT);margin-bottom:4px}
+#matrix td,#matrix th{text-align:center}#matrix td:first-child,#matrix th:first-child{text-align:left;white-space:nowrap}
+.yes{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--okb);color:var(--ok);font-weight:600;font-size:13px}
+</style>
+<section class="view" id="v-permissions" data-title="Permissions">
+  <div class="vh">
+    <div class="step">Step 3 of 6</div>
+    <h2>Who can make each move</h2>
+    <p class="mut">Five allowed transitions. Everything else is blocked.</p>
+  </div>
+  <div class="card scroll"><table id="matrix"></table></div>
+  <div class="rules">
+    <div class="card"><b>Match the record</b>A recruiter can act only if the application's reviewer is a recruiter. An owner or agent can act only on their own application.</div>
+    <div class="card"><b>Closed is final</b>Nothing leaves closed. There is no reopen.</div>
+    <div class="card"><b>View-only roles</b>Viewer and requester can see applications but never change them.</div>
+    <div class="card"><b>Valid data first</b>A record with missing or unknown values can't be moved at all.</div>
+  </div>
+</section>
+
+<!-- APPLICATIONS -->
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar input{flex:1 1 220px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+.warnings{display:grid;gap:8px;margin-bottom:14px}
+.warn{padding:10px 14px;border-radius:10px;background:var(--warnb);color:var(--ink);font-size:14px}
+.warn b{color:var(--warn)}
+#apps tbody tr{cursor:pointer}#apps tbody tr:hover{background:var(--zone)}
+.go{min-height:36px;font-size:14px;padding:0 12px}
+</style>
+<section class="view" id="v-applications" data-title="Applications">
+  <div class="vh">
+    <div class="step">Step 4 of 6</div>
+    <h2 id="apph">Applications</h2>
+    <p class="mut">The practice data with each role's available moves. Tap "Try" to open one in the simulator.</p>
+  </div>
+  <div class="warnings" id="warnings"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search ID or role" aria-label="Search applications">
+    <div class="chips" id="sfilter"></div>
+  </div>
+  <div class="card"><table class="stack" id="apps"><thead><tr><th>Application</th><th>Role</th><th>Status</th><th>Reviewer</th><th>Candidate can</th><th>Reviewer can</th><th></th></tr></thead><tbody></tbody></table>
+  <p class="small mut" id="empty" hidden>No applications match.</p></div>
+</section>
+
+<!-- VALIDATION -->
+<style>
+.vsum{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:16px}
+.ring{font:600 40px/1 "Space Grotesk",Inter,sans-serif;color:var(--ok)}
+.vbar{flex:1 1 200px;height:10px;border-radius:99px;background:var(--nob);overflow:hidden}.vbar div{height:100%;background:var(--ok)}
+.tests{display:grid;gap:10px}
+.t{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:start}
+.t .id{font:600 14px "Space Grotesk",Inter,sans-serif;background:var(--zone);border-radius:8px;padding:4px 8px}
+.t h4{margin:0;font-size:16px}
+.t dl{grid-column:2/4;margin:4px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
+.t dt{color:var(--mut)}.t dd{margin:0}
+#rerunout{margin-top:10px}
+</style>
+<section class="view" id="v-validation" data-title="Validation">
+  <div class="vh">
+    <div class="step">Step 5 of 6</div>
+    <h2>Validation results</h2>
+    <p class="mut">Recorded by <code>node tests/run-tests.js</code>. A test passes only when the observed result equals the expected one.</p>
+  </div>
+  <div class="card vsum"><span class="ring" id="vscore"></span><div class="vbar"><div id="vfill"></div></div><button class="btn-p" id="rerun">Re-run T01–T03 here</button></div>
+  <div id="rerunout" class="small" aria-live="polite"></div>
+  <div class="tests" id="tests"></div>
+</section>
+
+<!-- NOTES -->
+<style>
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.notes ul{margin:8px 0 0;padding-left:20px}.notes li{margin-bottom:6px}
+pre{background:var(--zone);padding:12px;border-radius:10px;font-size:14px;overflow-x:auto;margin:8px 0 0}
+</style>
+<section class="view" id="v-notes" data-title="Notes">
+  <div class="vh">
+    <div class="step">Step 6 of 6</div>
+    <h2>Assumptions, limits and setup</h2>
+    <p class="mut">What a reviewer needs to reproduce and judge the work.</p>
+  </div>
+  <div class="notes">
+    <div class="card"><h3 style="font-size:18px">Assumptions</h3><ul>
+      <li><b>role</b> is the candidate side: owner is the candidate, agent submits for them, requester referred them and can only view.</li>
+      <li><b>reviewer_role</b> is the assigned reviewer: recruiter can progress it, viewer can only view.</li>
+      <li>Once review starts, only the owner can withdraw, not the agent.</li>
+      <li><b>closed</b> covers both rejected and withdrawn, since the data has one final status.</li>
+    </ul></div>
+    <div class="card"><h3 style="font-size:18px">Limitations</h3><ul>
+      <li>All 24 <code>submitted_date</code> values are placeholders, not ISO dates. They are kept and flagged, not replaced.</li>
+      <li>Applications 0015, 0023 and 0024 are open with only a viewer assigned, so nobody can progress them.</li>
+      <li>No login: roles are picked, not authenticated. Changes are not saved.</li>
+      <li>No offer or hire states, because the data only has pending, open and closed.</li>
+    </ul></div>
+    <div class="card"><h3 style="font-size:18px">Run it yourself</h3>
+      <p class="small mut" style="margin:6px 0 0">Node.js 18 or later, no installs.</p>
+<pre>node src/run.js
+node tests/run-tests.js
+node demo/build.js</pre>
+      <p class="small mut">Outputs go to <code>output/</code>. Details are in README.md.</p>
+    </div>
+  </div>
+</section>
+
+<nav class="pager" id="pager" aria-label="Page navigation"></nav>
+</main>
+
+<script>
+/* Candidate workflow engine. Works in Node (require) and in the browser (window.Workflow).
+ * No dependencies. Practice data only. */
+(function (root) {
+  'use strict';
+
+  const FIELDS = ['application_id', 'role', 'status', 'submitted_date', 'reviewer_role'];
+  const ENUMS = {
+    role: ['owner', 'agent', 'requester'],
+    status: ['pending', 'open', 'closed'],
+    reviewer_role: ['recruiter', 'viewer'],
+  };
+  const ID_RE = /^APPLICATION-[0-9]{4}$/;
+  const ISO_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+  const PLACEHOLDER_DATE_RE = /^Submitted Date [0-9]+$/;
+
+  // Minimal RFC-4180 CSV parser (handles quotes, commas and newlines in quotes).
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = '', q = false;
+    text = String(text || '').replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (c === '"') q = false;
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    const nonEmpty = rows.filter(r => r.some(v => v.trim() !== ''));
+    if (!nonEmpty.length) return { header: [], records: [] };
+    const header = nonEmpty[0].map(h => h.trim());
+    const records = nonEmpty.slice(1).map(r => {
+      const o = {};
+      header.forEach((h, i) => { o[h] = r[i] === undefined ? '' : r[i]; });
+      return o;
+    });
+    return { header, records };
+  }
+
+  function toCSV(header, records) {
+    const esc = v => {
+      const s = v == null ? '' : String(v);
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    return [header.map(esc).join(',')]
+      .concat(records.map(r => header.map(h => esc(r[h])).join(',')))
+      .join('\n') + '\n';
+  }
+
+  // Validate one record. Values are checked as-is; nothing is trimmed or replaced.
+  function validateRecord(rec) {
+    const errors = [], warnings = [];
+    for (const f of FIELDS) {
+      if (rec[f] === undefined || rec[f] === null || String(rec[f]).trim() === '') {
+        errors.push({ code: 'E_REQUIRED', field: f, message: f + ' is missing or empty' });
+      }
+    }
+    for (const k of Object.keys(rec)) {
+      if (!FIELDS.includes(k)) warnings.push({ code: 'W_UNKNOWN_FIELD', field: k, message: 'Unexpected field ' + k });
+    }
+    const present = f => rec[f] !== undefined && rec[f] !== null && String(rec[f]).trim() !== '';
+    if (present('application_id') && !ID_RE.test(rec.application_id)) {
+      errors.push({ code: 'E_ID_FORMAT', field: 'application_id', message: 'Expected APPLICATION-NNNN, got "' + rec.application_id + '"' });
+    }
+    for (const f of Object.keys(ENUMS)) {
+      if (present(f) && !ENUMS[f].includes(rec[f])) {
+        errors.push({ code: 'E_ENUM', field: f, message: f + ' "' + rec[f] + '" not in [' + ENUMS[f].join(', ') + ']' });
+      }
+    }
+    if (present('submitted_date')) {
+      if (ISO_RE.test(rec.submitted_date)) { /* ok */ }
+      else if (PLACEHOLDER_DATE_RE.test(rec.submitted_date)) {
+        warnings.push({ code: 'W_DATE_PLACEHOLDER', field: 'submitted_date', message: 'Placeholder "' + rec.submitted_date + '" is not ISO 8601; preserved as-is' });
+      } else {
+        errors.push({ code: 'E_DATE_FORMAT', field: 'submitted_date', message: 'Not ISO 8601 or known placeholder: "' + rec.submitted_date + '"' });
+      }
+    }
+    if (rec.status === 'open' && rec.reviewer_role === 'viewer') {
+      warnings.push({ code: 'W_OPEN_NO_RECRUITER', field: 'reviewer_role', message: 'Application is open but only a viewer is assigned; nobody can progress it' });
+    }
+    return { valid: errors.length === 0, errors, warnings };
+  }
+
+  // Validate a whole dataset (adds file-level checks).
+  function validateDataset(header, records) {
+    const fileErrors = [];
+    if (!header.length) fileErrors.push({ code: 'E_EMPTY_FILE', message: 'File is empty (no header row)' });
+    else {
+      const missingCols = FIELDS.filter(f => !header.includes(f));
+      if (missingCols.length) fileErrors.push({ code: 'E_MISSING_COLUMNS', message: 'Missing columns: ' + missingCols.join(', ') });
+      if (!records.length) fileErrors.push({ code: 'E_NO_RECORDS', message: 'Header present but no data rows' });
+    }
+    const seen = new Map();
+    const results = records.map((r, i) => {
+      const v = validateRecord(r);
+      const id = r.application_id;
+      if (id) {
+        if (seen.has(id)) {
+          v.errors.push({ code: 'E_DUPLICATE_ID', field: 'application_id', message: 'Duplicate of row ' + seen.get(id) });
+          v.valid = false;
+        } else seen.set(id, i + 2); // +2: 1-based and header row
+      }
+      return v;
+    });
+    const count = (key, code) => results.reduce((n, r) => n + r[key].filter(x => x.code === code).length, 0);
+    return {
+      fileErrors,
+      results,
+      summary: {
+        records: records.length,
+        valid: results.filter(r => r.valid).length,
+        invalid: results.filter(r => !r.valid).length,
+        warnings_date_placeholder: count('warnings', 'W_DATE_PLACEHOLDER'),
+        warnings_open_no_recruiter: count('warnings', 'W_OPEN_NO_RECRUITER'),
+      },
+    };
+  }
+
+  function sideOfRole(role) {
+    if (ENUMS.role.includes(role)) return 'candidate_side';
+    if (ENUMS.reviewer_role.includes(role)) return 'recruiter_side';
+    return null;
+  }
+
+  // Decide whether actorRole may move rec to toStatus. Returns a decision object; never mutates rec.
+  function checkTransition(config, rec, actorRole, toStatus) {
+    const deny = (code, message) => ({ allowed: false, code, message, from: rec && rec.status, to: toStatus, actor: actorRole });
+    const v = validateRecord(rec || {});
+    if (!v.valid) return deny('INVALID_RECORD', 'Record fails validation: ' + v.errors.map(e => e.code + '(' + e.field + ')').join(', '));
+    const side = sideOfRole(actorRole);
+    if (!side) return deny('UNKNOWN_ACTOR', 'Unknown actor role "' + actorRole + '"');
+    if (!config.states[toStatus]) return deny('UNKNOWN_STATE', 'Unknown target status "' + toStatus + '"');
+    const from = rec.status;
+    if (from === toStatus) return deny('NO_CHANGE', 'Already ' + from);
+    if (config.states[from].terminal) return deny('TERMINAL_STATE', '"' + from + '" is terminal; it cannot be reopened');
+    const assigned = side === 'candidate_side' ? rec.role : rec.reviewer_role;
+    if (assigned !== actorRole) return deny('NOT_ASSIGNED', actorRole + ' is not the ' + (side === 'candidate_side' ? 'candidate-side role' : 'assigned reviewer') + ' on this application (record has ' + assigned + ')');
+    const rule = config.transitions.find(t => t.from === from && t.to === toStatus && t.side === side && t.allowed_roles.includes(actorRole));
+    if (!rule) {
+      const exists = config.transitions.some(t => t.from === from && t.to === toStatus);
+      return deny(exists ? 'ROLE_NOT_PERMITTED' : 'NO_SUCH_TRANSITION',
+        exists ? actorRole + ' may not move ' + from + ' -> ' + toStatus : 'No transition ' + from + ' -> ' + toStatus + ' exists');
+    }
+    return { allowed: true, code: 'OK', action: rule.action, message: actorRole + ' performed ' + rule.action + ': ' + from + ' -> ' + toStatus, from, to: toStatus, actor: actorRole };
+  }
+
+  // Apply a transition: returns a NEW record (input untouched) plus the decision.
+  function applyTransition(config, rec, actorRole, toStatus) {
+    const decision = checkTransition(config, rec, actorRole, toStatus);
+    const record = decision.allowed ? Object.assign({}, rec, { status: toStatus }) : Object.assign({}, rec);
+    return { decision, record };
+  }
+
+  // Actions available to a given role right now.
+  function availableActions(config, rec, actorRole) {
+    return Object.keys(config.states)
+      .map(s => checkTransition(config, rec, actorRole, s))
+      .filter(d => d.allowed)
+      .map(d => d.action + '->' + d.to);
+  }
+
+  // Original -> output: keep every original column untouched, append derived columns.
+  function deriveOutput(config, header, records) {
+    const ds = validateDataset(header, records);
+    const outHeader = header.concat(['candidate_view', 'recruiter_view', 'candidate_actions', 'reviewer_actions', 'is_valid', 'issues']);
+    const out = records.map((r, i) => {
+      const res = ds.results[i];
+      const st = config.states[r.status];
+      return Object.assign({}, r, {
+        candidate_view: st ? st.candidate_label : '',
+        recruiter_view: st ? st.recruiter_label : '',
+        candidate_actions: res.valid ? (availableActions(config, r, r.role).join(' | ') || 'none') : 'blocked',
+        reviewer_actions: res.valid ? (availableActions(config, r, r.reviewer_role).join(' | ') || 'none') : 'blocked',
+        is_valid: res.valid ? 'yes' : 'no',
+        issues: res.errors.concat(res.warnings).map(x => x.code).join(' | '),
+      });
+    });
+    return { header: outHeader, records: out, validation: ds };
+  }
+
+  const api = { FIELDS, ENUMS, parseCSV, toCSV, validateRecord, validateDataset, checkTransition, applyTransition, availableActions, deriveOutput };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Workflow = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+{
+const CONFIG = {"name":"candidate-application-workflow","version":"1.0.0","note":"Fictional practice case. Values come from practice-data.csv; meanings are documented assumptions (see README).","states":{"pending":{"terminal":false,"candidate_label":"Submitted","recruiter_label":"New - awaiting review"},"open":{"terminal":false,"candidate_label":"In review","recruiter_label":"In review"},"closed":{"terminal":true,"candidate_label":"Closed","recruiter_label":"Closed"}},"initial_state":"pending","actors":{"candidate_side":{"field":"role","roles":{"owner":"Candidate who owns the application","agent":"Third-party agent submitting on the candidate's behalf","requester":"Person who requested/referred the application (read-only)"}},"recruiter_side":{"field":"reviewer_role","roles":{"recruiter":"Assigned reviewer who can move the application through review","viewer":"Read-only reviewer; cannot change status"}}},"transitions":[{"action":"start_review","from":"pending","to":"open","side":"recruiter_side","allowed_roles":["recruiter"]},{"action":"reject","from":"pending","to":"closed","side":"recruiter_side","allowed_roles":["recruiter"]},{"action":"close_review","from":"open","to":"closed","side":"recruiter_side","allowed_roles":["recruiter"]},{"action":"withdraw","from":"pending","to":"closed","side":"candidate_side","allowed_roles":["owner","agent"]},{"action":"withdraw","from":"open","to":"closed","side":"candidate_side","allowed_roles":["owner"]}],"rules":["R1: The actor's role must match the record. A candidate-side actor must equal record.role; a recruiter-side actor must equal record.reviewer_role (the assigned reviewer).","R2: 'closed' is terminal. No transition leaves it (no reopening).","R3: A transition to the same status is rejected.","R4: viewer and requester have no transitions (read-only).","R5: A record that fails schema validation cannot be transitioned."]};
+const ORIGINAL = [{"application_id":"APPLICATION-0001","role":"owner","status":"pending","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0002","role":"agent","status":"pending","submitted_date":"Submitted Date 2","reviewer_role":"viewer"},{"application_id":"APPLICATION-0003","role":"owner","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"viewer"},{"application_id":"APPLICATION-0004","role":"requester","status":"closed","submitted_date":"Submitted Date 4","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0005","role":"agent","status":"closed","submitted_date":"Submitted Date 5","reviewer_role":"viewer"},{"application_id":"APPLICATION-0006","role":"requester","status":"pending","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0007","role":"owner","status":"closed","submitted_date":"Submitted Date 2","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0008","role":"agent","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0009","role":"agent","status":"pending","submitted_date":"Submitted Date 4","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0010","role":"requester","status":"closed","submitted_date":"Submitted Date 5","reviewer_role":"viewer"},{"application_id":"APPLICATION-0011","role":"agent","status":"open","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0012","role":"owner","status":"closed","submitted_date":"Submitted Date 2","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0013","role":"owner","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0014","role":"requester","status":"pending","submitted_date":"Submitted Date 4","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0015","role":"owner","status":"open","submitted_date":"Submitted Date 5","reviewer_role":"viewer"},{"application_id":"APPLICATION-0016","role":"owner","status":"open","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0017","role":"owner","status":"open","submitted_date":"Submitted Date 2","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0018","role":"requester","status":"open","submitted_date":"Submitted Date 3","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0019","role":"agent","status":"pending","submitted_date":"Submitted Date 4","reviewer_role":"viewer"},{"application_id":"APPLICATION-0020","role":"requester","status":"open","submitted_date":"Submitted Date 5","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0021","role":"agent","status":"pending","submitted_date":"Submitted Date 1","reviewer_role":"viewer"},{"application_id":"APPLICATION-0022","role":"owner","status":"open","submitted_date":"Submitted Date 2","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0023","role":"agent","status":"open","submitted_date":"Submitted Date 3","reviewer_role":"viewer"},{"application_id":"APPLICATION-0024","role":"owner","status":"open","submitted_date":"Submitted Date 4","reviewer_role":"viewer"}];
+const TESTS = [{"test_id":"T01","test_case":"Normal input","expected":"ALLOWED OK; status pending -> open; original record unchanged","observed":"ALLOWED OK; status pending -> open; original record unchanged","pass_fail":"PASS","evidence":"output/test-log.txt [T01]; input: Assigned recruiter starts review on APPLICATION-0001 (pending, reviewer_role=recruiter)"},{"test_id":"T02","test_case":"Missing or empty input","expected":"DENIED INVALID_RECORD; E_REQUIRED(status); empty value not replaced","observed":"DENIED INVALID_RECORD; E_REQUIRED(status); empty value not replaced","pass_fail":"PASS","evidence":"output/test-log.txt [T02]; input: SYNTHETIC record SYN-T02 = APPLICATION-0001 with status set to \"\" (empty); recruiter tries to start review"},{"test_id":"T03","test_case":"Constraint violation","expected":"DENIED ROLE_NOT_PERMITTED; status stays pending","observed":"DENIED ROLE_NOT_PERMITTED; status stays pending","pass_fail":"PASS","evidence":"output/test-log.txt [T03]; input: viewer tries to start review on APPLICATION-0002 (pending, reviewer_role=viewer)"},{"test_id":"T04","test_case":"Constraint violation: reopen closed","expected":"DENIED TERMINAL_STATE","observed":"DENIED TERMINAL_STATE","pass_fail":"PASS","evidence":"output/test-log.txt [T04]; input: Assigned recruiter tries closed -> open on APPLICATION-0004"},{"test_id":"T05","test_case":"Constraint violation: unassigned reviewer","expected":"DENIED NOT_ASSIGNED","observed":"DENIED NOT_ASSIGNED","pass_fail":"PASS","evidence":"output/test-log.txt [T05]; input: recruiter tries to start review on APPLICATION-0003, whose assigned reviewer is viewer"},{"test_id":"T06","test_case":"Candidate permission: owner withdraws","expected":"ALLOWED OK; action withdraw; status open -> closed","observed":"ALLOWED OK; action withdraw; status open -> closed","pass_fail":"PASS","evidence":"output/test-log.txt [T06]; input: owner withdraws APPLICATION-0016 (open)"},{"test_id":"T07","test_case":"Candidate permission: agent cannot withdraw from open","expected":"DENIED ROLE_NOT_PERMITTED","observed":"DENIED ROLE_NOT_PERMITTED","pass_fail":"PASS","evidence":"output/test-log.txt [T07]; input: agent tries to withdraw APPLICATION-0011 (open)"},{"test_id":"T08","test_case":"Candidate permission: requester is read-only","expected":"DENIED ROLE_NOT_PERMITTED","observed":"DENIED ROLE_NOT_PERMITTED","pass_fail":"PASS","evidence":"output/test-log.txt [T08]; input: requester tries to withdraw APPLICATION-0006 (pending)"},{"test_id":"T09","test_case":"Invalid value","expected":"invalid; E_ENUM(status)","observed":"invalid; E_ENUM(status)","pass_fail":"PASS","evidence":"output/test-log.txt [T09]; input: SYNTHETIC record SYN-T09 = APPLICATION-0008 with status \"hired\" (not in enum)"},{"test_id":"T10","test_case":"Empty file","expected":"0 records; E_EMPTY_FILE","observed":"0 records; E_EMPTY_FILE","pass_fail":"PASS","evidence":"output/test-log.txt [T10]; input: SYNTHETIC empty CSV (zero bytes) passed to the dataset validator"},{"test_id":"T11","test_case":"Duplicate id","expected":"24 valid, 1 invalid; E_DUPLICATE_ID","observed":"24 valid, 1 invalid; E_DUPLICATE_ID","pass_fail":"PASS","evidence":"output/test-log.txt [T11]; input: SYNTHETIC dataset: practice data + a second copy of APPLICATION-0005"},{"test_id":"T12","test_case":"Full practice dataset","expected":"24 records, 24 valid, 0 invalid; 24 W_DATE_PLACEHOLDER; 3 W_OPEN_NO_RECRUITER","observed":"24 records, 24 valid, 0 invalid; 24 W_DATE_PLACEHOLDER; 3 W_OPEN_NO_RECRUITER","pass_fail":"PASS","evidence":"output/test-log.txt [T12]; input: Validate all rows of input/practice-data.csv"}];
+const W = window.Workflow;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data = ORIGINAL.map(r => ({...r}));
+let actor = 'recruiter', sFilter = 'all';
+
+/* ---------- pages ---------- */
+const PAGES = ['overview','simulator','permissions','applications','validation','notes'];
+const title = p => $('v-' + p).dataset.title;
+$('tabs').innerHTML = PAGES.map((p, i) => '<a href="#' + p + '" data-p="' + p + '"><i>' + (i + 1) + '</i>' + title(p) + '</a>').join('');
+function show(p, scroll) {
+  if (!PAGES.includes(p)) p = 'overview';
+  const i = PAGES.indexOf(p);
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + p));
+  document.querySelectorAll('#tabs a').forEach(a => {
+    const on = a.dataset.p === p;
+    if (on) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({block:'nearest', inline:'center'}); } else a.removeAttribute('aria-current');
+  });
+  $('prog').style.width = ((i + 1) / PAGES.length * 100) + '%';
+  const prev = PAGES[i - 1], next = PAGES[i + 1];
+  $('pager').innerHTML = (prev ? '<button data-go="' + prev + '"><small>← Back</small>' + title(prev) + '</button>' : '') +
+    (next ? '<button class="nx btn-p" data-go="' + next + '"><small>Next →</small>' + title(next) + '</button>' : '<button class="nx" data-go="overview"><small>Start again</small>Overview</button>');
+  document.title = title(p) + ' · Candidate workflow';
+  if (scroll !== false) window.scrollTo({top: 0});
+}
+function go(p) { if (location.hash === '#' + p) show(p); else location.hash = p; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea')) return;
+  const i = PAGES.indexOf(location.hash.slice(1) || 'overview');
+  if (e.key === 'ArrowRight' && PAGES[i + 1]) go(PAGES[i + 1]);
+  if (e.key === 'ArrowLeft' && PAGES[i - 1]) go(PAGES[i - 1]);
+});
+
+/* ---------- simulator ---------- */
+const SIDES = { c: ['owner','agent','requester'], r: ['recruiter','viewer'] };
+document.querySelectorAll('.chips[data-side]').forEach(box => {
+  box.innerHTML = SIDES[box.dataset.side].map(r => '<button type="button" data-role="' + r + '">' + r + '</button>').join('');
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b) { actor = b.dataset.role; renderSim(); } });
+const MOVES = [['pending','Pending'],['open','Open'],['closed','Closed']];
+const current = () => data.find(r => r.application_id === $('app').value);
+
+function renderSim() {
+  const r = current(); if (!r) return;
+  document.querySelectorAll('[data-role]').forEach(b => b.setAttribute('aria-pressed', b.dataset.role === actor));
+  $('recinfo').innerHTML = '<span><b>' + esc(r.application_id) + '</b></span><span>Status <span class="pill s-' + esc(r.status) + '">' + esc(r.status) + '</span></span><span>Candidate role <b>' + esc(r.role) + '</b></span><span>Reviewer <b>' + esc(r.reviewer_role) + '</b></span>';
+  document.querySelectorAll('#mini [data-s]').forEach(el => el.classList.toggle('cur', el.dataset.s === r.status));
+  document.querySelectorAll('#diagram g[data-s] rect').forEach(el => el.classList.toggle('cur', el.parentNode.dataset.s === r.status));
+  $('moves').innerHTML = MOVES.map(([s, label]) => {
+    const d = W.checkTransition(CONFIG, r, actor, s);
+    const cls = s === r.status ? 'here' : d.allowed ? 'can' : 'cant';
+    const hint = s === r.status ? 'current' : d.allowed ? '✓ ' + d.action : 'blocked';
+    return '<button type="button" class="' + cls + '" data-to="' + s + '">' + label + '<small>' + esc(hint) + '</small></button>';
+  }).join('');
+}
+$('moves').addEventListener('click', e => {
+  const b = e.target.closest('[data-to]'); if (!b) return;
+  const r = current(), to = b.dataset.to;
+  const { decision, record } = W.applyTransition(CONFIG, r, actor, to);
+  if (decision.allowed) data = data.map(x => x.application_id === r.application_id ? record : x);
+  const res = $('result');
+  res.className = decision.allowed ? 'ok' : 'no';
+  res.innerHTML = '<b class="' + (decision.allowed ? 'okc' : 'noc') + '">' + (decision.allowed ? '✓ Allowed' : '✕ Blocked · ' + esc(decision.code)) + '</b>' + esc(decision.message);
+  const log = $('log');
+  if (log.querySelector('.mut')) log.innerHTML = '';
+  const li = document.createElement('li');
+  li.innerHTML = '<span class="' + (decision.allowed ? 'okc' : 'noc') + '">' + (decision.allowed ? '✓' : '✕') + '</span><span>' + esc(r.application_id.replace('APPLICATION-', '#')) + ' · ' + esc(actor) + ' · ' + esc(r.status) + ' → ' + esc(to) + (decision.allowed ? '' : ' <span class="mut">(' + esc(decision.code) + ')</span>') + '</span>';
+  log.prepend(li);
+  renderAll();
+});
+$('app').addEventListener('change', () => { $('result').className = ''; $('result').innerHTML = '<span class="mut">The result appears here.</span>'; renderSim(); });
+$('reset').addEventListener('click', () => {
+  data = ORIGINAL.map(r => ({...r}));
+  $('log').innerHTML = '<li class="mut">Data reset to the original 24 records.</li>';
+  $('result').className = ''; $('result').innerHTML = '<span class="mut">The result appears here.</span>';
+  renderAll();
+});
+
+/* ---------- permissions ---------- */
+const ROLES = ['owner','agent','requester','recruiter','viewer'];
+const PAIRS = [['pending','open'],['pending','closed'],['open','closed'],['closed','open'],['open','pending']];
+$('matrix').innerHTML = '<thead><tr><th>Move</th>' + ROLES.map(r => '<th>' + r + '</th>').join('') + '</tr></thead><tbody>' +
+  PAIRS.map(([f, t]) => '<tr><td>' + f + ' → ' + t + '</td>' + ROLES.map(r => {
+    const rule = CONFIG.transitions.find(x => x.from === f && x.to === t && x.allowed_roles.includes(r));
+    return '<td>' + (rule ? '<span class="yes">' + rule.action + '</span>' : '<span class="mut">—</span>') + '</td>';
+  }).join('') + '</tr>').join('') + '</tbody>';
+
+/* ---------- applications ---------- */
+$('sfilter').innerHTML = ['all','pending','open','closed'].map(s => '<button type="button" data-sf="' + s + '">' + (s === 'all' ? 'All' : s) + '</button>').join('');
+$('sfilter').addEventListener('click', e => { const b = e.target.closest('[data-sf]'); if (b) { sFilter = b.dataset.sf; renderApps(); } });
+$('q').addEventListener('input', renderApps);
+function renderApps() {
+  const out = W.deriveOutput(CONFIG, W.FIELDS, data);
+  const s = out.validation.summary;
+  $('apph').textContent = 'Applications (' + s.records + ')';
+  $('k-apps').textContent = s.records;
+  const noRec = out.records.filter(r => r.issues.includes('W_OPEN_NO_RECRUITER')).map(r => r.application_id.replace('APPLICATION-', ''));
+  $('warnings').innerHTML =
+    '<div class="warn"><b>' + s.warnings_date_placeholder + ' placeholder dates.</b> submitted_date should be ISO but holds values like "Submitted Date 1". Kept as-is.</div>' +
+    (noRec.length ? '<div class="warn"><b>' + noRec.length + ' stuck applications.</b> ' + esc(noRec.join(', ')) + ' are open with only a viewer, so nobody can progress them.</div>' : '');
+  document.querySelectorAll('[data-sf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sf === sFilter));
+  const q = $('q').value.trim().toLowerCase();
+  const rows = out.records.filter(r => (sFilter === 'all' || r.status === sFilter) &&
+    (!q || (r.application_id + ' ' + r.role + ' ' + r.reviewer_role).toLowerCase().includes(q)));
+  const fmt = a => a === 'none' ? '<span class="mut">—</span>' : esc(a.replace(/->/g, ' → ').replace(/ \| /g, ', '));
+  $('apps').querySelector('tbody').innerHTML = rows.map(r =>
+    '<tr><td><b>' + esc(r.application_id) + '</b></td><td>' + esc(r.role) + '</td><td><span class="pill s-' + esc(r.status) + '">' + esc(r.status) + '</span></td><td>' + esc(r.reviewer_role) +
+    '</td><td>' + fmt(r.candidate_actions) + '</td><td>' + fmt(r.reviewer_actions) + '</td><td><button class="go" data-try="' + esc(r.application_id) + '">Try →</button></td></tr>').join('');
+  $('empty').hidden = rows.length > 0;
+  const sel = $('app'), keep = sel.value;
+  sel.innerHTML = data.map(r => '<option value="' + esc(r.application_id) + '">' + esc(r.application_id) + ' — ' + esc(r.status) + '</option>').join('');
+  if (keep) sel.value = keep;
+}
+$('apps').addEventListener('click', e => {
+  const b = e.target.closest('[data-try]'); if (!b) return;
+  const r = data.find(x => x.application_id === b.dataset.try);
+  $('app').value = r.application_id;
+  actor = r.reviewer_role === 'recruiter' ? 'recruiter' : r.role;
+  $('result').className = ''; $('result').innerHTML = '<span class="mut">Loaded ' + esc(r.application_id) + '. Pick a move.</span>';
+  renderSim(); go('simulator');
+});
+
+/* ---------- validation ---------- */
+const passed = TESTS.filter(t => t.pass_fail === 'PASS').length;
+$('vscore').textContent = passed + '/' + TESTS.length;
+$('k-tests').textContent = passed + '/' + TESTS.length;
+$('vfill').style.width = (passed / TESTS.length * 100) + '%';
+$('tests').innerHTML = TESTS.map(t => '<div class="card t"><span class="id">' + esc(t.test_id) + '</span><h4>' + esc(t.test_case) + '</h4><span class="' + (t.pass_fail === 'PASS' ? 'okc' : 'noc') + '">' + esc(t.pass_fail) + '</span>' +
+  '<dl><dt>Expected</dt><dd>' + esc(t.expected) + '</dd><dt>Observed</dt><dd>' + esc(t.observed) + '</dd></dl></div>').join('');
+$('rerun').addEventListener('click', () => {
+  const get = id => ORIGINAL.find(r => r.application_id === id);
+  const d1 = W.applyTransition(CONFIG, get('APPLICATION-0001'), 'recruiter', 'open');
+  const t1 = d1.decision.allowed && d1.record.status === 'open' && get('APPLICATION-0001').status === 'pending';
+  const d2 = W.checkTransition(CONFIG, {...get('APPLICATION-0001'), status: ''}, 'recruiter', 'open');
+  const t2 = !d2.allowed && d2.code === 'INVALID_RECORD';
+  const d3 = W.checkTransition(CONFIG, get('APPLICATION-0002'), 'viewer', 'open');
+  const t3 = !d3.allowed && d3.code === 'ROLE_NOT_PERMITTED';
+  $('rerunout').innerHTML = [['T01', t1, d1.decision.code], ['T02', t2, d2.code], ['T03', t3, d3.code]]
+    .map(([id, ok, code]) => '<b>' + id + '</b> <span class="' + (ok ? 'okc' : 'noc') + '">' + (ok ? 'PASS' : 'FAIL') + '</span> <span class="mut">(' + esc(code) + ')</span>').join(' · ') + ' <span class="mut">· live run at ' + esc(new Date().toLocaleTimeString()) + '</span>';
+});
+
+function renderAll() { renderApps(); renderSim(); }
+renderAll();
+show(location.hash.slice(1), false);
+}
+</script>
+</body>
+</html>

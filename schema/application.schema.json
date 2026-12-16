@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "candidate-workflow/application.schema.json",
+  "title": "Application record (practice data)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["application_id", "role", "status", "submitted_date", "reviewer_role"],
+  "properties": {
+    "application_id": {
+      "type": "string",
+      "pattern": "^APPLICATION-[0-9]{4}$",
+      "description": "Synthetic identifier; preserved as text (leading zeros kept). Must be unique across the file."
+    },
+    "role": {
+      "type": "string",
+      "enum": ["owner", "agent", "requester"],
+      "description": "Candidate-side actor on the application."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "open", "closed"],
+      "description": "Workflow state. See workflow/workflow.json."
+    },
+    "submitted_date": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Dictionary says ISO date/time. The practice file only contains placeholders like 'Submitted Date 1'. Accepted: ISO 8601 (no warning) or the placeholder pattern '^Submitted Date [0-9]+$' (warning W_DATE_PLACEHOLDER). Anything else is an error. Values are never replaced."
+    },
+    "reviewer_role": {
+      "type": "string",
+      "enum": ["recruiter", "viewer"],
+      "description": "Recruiter-side reviewer assigned to the application."
+    }
+  }
+}

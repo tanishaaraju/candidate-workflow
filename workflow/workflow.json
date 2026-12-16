@@ -1,0 +1,42 @@
+{
+  "name": "candidate-application-workflow",
+  "version": "1.0.0",
+  "note": "Fictional practice case. Values come from practice-data.csv; meanings are documented assumptions (see README).",
+  "states": {
+    "pending": { "terminal": false, "candidate_label": "Submitted", "recruiter_label": "New - awaiting review" },
+    "open":    { "terminal": false, "candidate_label": "In review", "recruiter_label": "In review" },
+    "closed":  { "terminal": true,  "candidate_label": "Closed",    "recruiter_label": "Closed" }
+  },
+  "initial_state": "pending",
+  "actors": {
+    "candidate_side": {
+      "field": "role",
+      "roles": {
+        "owner":     "Candidate who owns the application",
+        "agent":     "Third-party agent submitting on the candidate's behalf",
+        "requester": "Person who requested/referred the application (read-only)"
+      }
+    },
+    "recruiter_side": {
+      "field": "reviewer_role",
+      "roles": {
+        "recruiter": "Assigned reviewer who can move the application through review",
+        "viewer":    "Read-only reviewer; cannot change status"
+      }
+    }
+  },
+  "transitions": [
+    { "action": "start_review", "from": "pending", "to": "open",   "side": "recruiter_side", "allowed_roles": ["recruiter"] },
+    { "action": "reject",       "from": "pending", "to": "closed", "side": "recruiter_side", "allowed_roles": ["recruiter"] },
+    { "action": "close_review", "from": "open",    "to": "closed", "side": "recruiter_side", "allowed_roles": ["recruiter"] },
+    { "action": "withdraw",     "from": "pending", "to": "closed", "side": "candidate_side", "allowed_roles": ["owner", "agent"] },
+    { "action": "withdraw",     "from": "open",    "to": "closed", "side": "candidate_side", "allowed_roles": ["owner"] }
+  ],
+  "rules": [
+    "R1: The actor's role must match the record. A candidate-side actor must equal record.role; a recruiter-side actor must equal record.reviewer_role (the assigned reviewer).",
+    "R2: 'closed' is terminal. No transition leaves it (no reopening).",
+    "R3: A transition to the same status is rejected.",
+    "R4: viewer and requester have no transitions (read-only).",
+    "R5: A record that fails schema validation cannot be transitioned."
+  ]
+}

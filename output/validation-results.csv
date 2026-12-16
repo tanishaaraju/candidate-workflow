@@ -1,0 +1,13 @@
+test_id,test_case,expected,observed,pass_fail,evidence
+T01,Normal input,ALLOWED OK; status pending -> open; original record unchanged,ALLOWED OK; status pending -> open; original record unchanged,PASS,"output/test-log.txt [T01]; input: Assigned recruiter starts review on APPLICATION-0001 (pending, reviewer_role=recruiter)"
+T02,Missing or empty input,DENIED INVALID_RECORD; E_REQUIRED(status); empty value not replaced,DENIED INVALID_RECORD; E_REQUIRED(status); empty value not replaced,PASS,"output/test-log.txt [T02]; input: SYNTHETIC record SYN-T02 = APPLICATION-0001 with status set to """" (empty); recruiter tries to start review"
+T03,Constraint violation,DENIED ROLE_NOT_PERMITTED; status stays pending,DENIED ROLE_NOT_PERMITTED; status stays pending,PASS,"output/test-log.txt [T03]; input: viewer tries to start review on APPLICATION-0002 (pending, reviewer_role=viewer)"
+T04,Constraint violation: reopen closed,DENIED TERMINAL_STATE,DENIED TERMINAL_STATE,PASS,output/test-log.txt [T04]; input: Assigned recruiter tries closed -> open on APPLICATION-0004
+T05,Constraint violation: unassigned reviewer,DENIED NOT_ASSIGNED,DENIED NOT_ASSIGNED,PASS,"output/test-log.txt [T05]; input: recruiter tries to start review on APPLICATION-0003, whose assigned reviewer is viewer"
+T06,Candidate permission: owner withdraws,ALLOWED OK; action withdraw; status open -> closed,ALLOWED OK; action withdraw; status open -> closed,PASS,output/test-log.txt [T06]; input: owner withdraws APPLICATION-0016 (open)
+T07,Candidate permission: agent cannot withdraw from open,DENIED ROLE_NOT_PERMITTED,DENIED ROLE_NOT_PERMITTED,PASS,output/test-log.txt [T07]; input: agent tries to withdraw APPLICATION-0011 (open)
+T08,Candidate permission: requester is read-only,DENIED ROLE_NOT_PERMITTED,DENIED ROLE_NOT_PERMITTED,PASS,output/test-log.txt [T08]; input: requester tries to withdraw APPLICATION-0006 (pending)
+T09,Invalid value,invalid; E_ENUM(status),invalid; E_ENUM(status),PASS,"output/test-log.txt [T09]; input: SYNTHETIC record SYN-T09 = APPLICATION-0008 with status ""hired"" (not in enum)"
+T10,Empty file,0 records; E_EMPTY_FILE,0 records; E_EMPTY_FILE,PASS,output/test-log.txt [T10]; input: SYNTHETIC empty CSV (zero bytes) passed to the dataset validator
+T11,Duplicate id,"24 valid, 1 invalid; E_DUPLICATE_ID","24 valid, 1 invalid; E_DUPLICATE_ID",PASS,output/test-log.txt [T11]; input: SYNTHETIC dataset: practice data + a second copy of APPLICATION-0005
+T12,Full practice dataset,"24 records, 24 valid, 0 invalid; 24 W_DATE_PLACEHOLDER; 3 W_OPEN_NO_RECRUITER","24 records, 24 valid, 0 invalid; 24 W_DATE_PLACEHOLDER; 3 W_OPEN_NO_RECRUITER",PASS,output/test-log.txt [T12]; input: Validate all rows of input/practice-data.csv
